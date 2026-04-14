@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: clube-papo-delas
+    runtime: python
+    buildCommand: echo "No build needed"
+    startCommand: python3 server.py
+    envVars:
+      - key: PORT
+        value: 10000

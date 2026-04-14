@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Papo Delas — Painel Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #FAF8F5; color: #1a1a1a; min-height: 100vh; }
+
+    .header { background: #1a1a1a; color: #fff; padding: 20px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 900; }
+    .header .subtitle { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.35; margin-bottom: 2px; }
+    .header .back { color: #E8699A; text-decoration: none; font-weight: 700; font-size: 13px; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .stat-card { background: #fff; border: 1.5px solid #f0ede8; border-radius: 14px; padding: 18px 20px; }
+    .stat-card .label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #bbb; margin-bottom: 6px; }
+    .stat-card .value { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 900; }
+    .stat-card .accent { color: #E8699A; }
+
+    .section-title { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #bbb; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .section-title .count { background: #E8699A; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 10px; font-weight: 700; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tabs button { background: #fff; border: 1.5px solid #f0ede8; border-radius: 10px; padding: 8px 18px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .tabs button.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    .table-wrap { background: #fff; border: 1.5px solid #f0ede8; border-radius: 14px; overflow: hidden; margin-bottom: 28px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #999; font-weight: 700; padding: 14px 16px; border-bottom: 1.5px solid #f0ede8; background: #FAFAF8; }
+    td { padding: 13px 16px; font-size: 13px; border-bottom: 1px solid #f5f2ee; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FAF8F5; }
+
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; }
+    .badge-socia { background: #E8699A22; color: #E8699A; }
+    .badge-ativa { background: #3A9BAD22; color: #3A9BAD; }
+    .badge-engajada { background: #C0392B22; color: #C0392B; }
+    .badge-embaixadora { background: #B8860B22; color: #B8860B; }
+    .badge-pendente { background: #FFA50022; color: #FF8C00; }
+    .badge-aprovado { background: #27AE6022; color: #27AE60; }
+    .badge-rejeitado { background: #E7443C22; color: #E7443C; }
+
+    .btn-sm { background: none; border: 1.5px solid #e8e4df; border-radius: 8px; padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .btn-sm:hover { border-color: #E8699A; color: #E8699A; }
+    .btn-danger { color: #e74c3c; border-color: #e74c3c33; }
+    .btn-danger:hover { background: #e74c3c11; }
+    .btn-approve { background: #27AE60; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .btn-approve:hover { background: #229954; }
+    .btn-reject { background: #E7443C; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .btn-reject:hover { background: #C0392B; }
+
+    .filter-buttons { display: flex; gap: 8px; margin-bottom: 16px; }
+    .filter-buttons button { background: #fff; border: 1.5px solid #f0ede8; border-radius: 10px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .filter-buttons button.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    .refresh-btn { background: #E8699A; color: #fff; border: none; border-radius: 10px; padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+    .empty { text-align: center; padding: 48px 20px; color: #ccc; }
+    .empty .icon { font-size: 42px; margin-bottom: 12px; }
+
+    .search { width: 100%; border: 1.5px solid #e8e4df; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; background: #FAF8F5; margin-bottom: 16px; }
+    .search:focus { border-color: #E8699A; box-shadow: 0 0 0 3px #E8699A1A; }
+
+    @media (max-width: 600px) {
+      .container { padding: 16px 12px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      th, td { padding: 10px 10px; font-size: 11px; }
+      .hide-mobile { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="subtitle">Painel Administrativo</div>
+      <h1>Clube Papo Delas</h1>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button class="refresh-btn" onclick="loadAll()">Atualizar</button>
+      <a href="/" class="back">← Voltar ao site</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Stats -->
+    <div class="stats" id="stats">
+      <div class="stat-card"><div class="label">Total de Membros</div><div class="value accent" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="label">Novos Hoje</div><div class="value" id="stat-hoje">—</div></div>
+      <div class="stat-card"><div class="label">Inscrições em Eventos</div><div class="value" id="stat-inscricoes">—</div></div>
+      <div class="stat-card"><div class="label">Solicitações Pendentes</div><div class="value" id="stat-pendentes" style="color: #FF8C00;">—</div></div>
+      <div class="stat-card"><div class="label">Por Nível</div><div id="stat-niveis" style="margin-top:8px"></div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="active" onclick="switchTab('membros', this)">Membros</button>
+      <button onclick="switchTab('inscricoes', this)">Inscrições em Eventos</button>
+      <button onclick="switchTab('solicitacoes', this)">Solicitações</button>
+    </div>
+
+    <!-- Search -->
+    <input type="text" class="search" placeholder="Buscar por nome, e-mail ou telefone..." oninput="filterTable(this.value)" />
+
+    <!-- Membros Table -->
+    <div id="tab-membros">
+      <div class="section-title">
+        <span>Membros cadastrados</span>
+        <span class="count" id="membros-count">0</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Telefone</th>
+              <th class="hide-mobile">Instagram</th>
+              <th class="hide-mobile">Profissão</th>
+              <th class="hide-mobile">Como conheceu</th>
+              <th>Nível</th>
+              <th>Data</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="membros-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Inscricoes Table -->
+    <div id="tab-inscricoes" style="display:none">
+      <div class="section-title">
+        <span>Inscrições em eventos</span>
+        <span class="count" id="inscricoes-count">0</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Telefone</th>
+              <th>Evento</th>
+              <th>Data do Evento</th>
+              <th>Data Inscrição</th>
+            </tr>
+          </thead>
+          <tbody id="inscricoes-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Solicitações Table -->
+    <div id="tab-solicitacoes" style="display:none">
+      <div class="section-title">
+        <span>Solicitações de Pontos</span>
+        <span class="count" id="solicitacoes-count">0</span>
+      </div>
+      <div class="filter-buttons">
+        <button class="active" onclick="filterSolicitacoes('pendente', this)">Pendentes</button>
+        <button onclick="filterSolicitacoes('aprovado', this)">Aprovadas</button>
+        <button onclick="filterSolicitacoes('rejeitado', this)">Rejeitadas</button>
+        <button onclick="filterSolicitacoes('todas', this)">Todas</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome da Membro</th>
+              <th>E-mail</th>
+              <th>Atividade</th>
+              <th>Pontos</th>
+              <th>Prova/Descrição</th>
+              <th>Data Solicitação</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="solicitacoes-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allMembros = [];
+    let allInscricoes = [];
+    let allSolicitacoes = [];
+    let currentTab = 'membros';
+    let currentSolicitacoesFilter = 'pendente';
+
+    function switchTab(tab, btn) {
+      currentTab = tab;
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-membros').style.display = tab === 'membros' ? 'block' : 'none';
+      document.getElementById('tab-inscricoes').style.display = tab === 'inscricoes' ? 'block' : 'none';
+      document.getElementById('tab-solicitacoes').style.display = tab === 'solicitacoes' ? 'block' : 'none';
+
+      if (tab === 'solicitacoes') {
+        loadSolicitacoes(currentSolicitacoesFilter);
+      }
+    }
+
+    function nivelBadge(nivel) {
+      const cls = {
+        'SÓCIA': 'badge-socia',
+        'ATIVA': 'badge-ativa',
+        'ENGAJADA': 'badge-engajada',
+        'EMBAIXADORA': 'badge-embaixadora'
+      };
+      return `<span class="badge ${cls[nivel] || 'badge-socia'}">${nivel || 'SÓCIA'}</span>`;
+    }
+
+    function formatDateTime(dt) {
+      if (!dt) return '—';
+      const d = new Date(dt);
+      return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+    }
+
+    function renderMembros(data) {
+      const body = document.getElementById('membros-body');
+      document.getElementById('membros-count').textContent = data.length;
+
+      if (!data.length) {
+        body.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="icon">👤</div>Nenhum membro cadastrado ainda</div></td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.map(m => `
+        <tr>
+          <td><strong>${esc(m.nome)}</strong></td>
+          <td>${esc(m.email)}</td>
+          <td>${esc(m.telefone)}</td>
+          <td class="hide-mobile">${esc(m.instagram || '—')}</td>
+          <td class="hide-mobile">${esc(m.profissao || '—')}</td>
+          <td class="hide-mobile">${esc(m.como_conheceu || '—')}</td>
+          <td>${nivelBadge(m.nivel)}</td>
+          <td style="font-size:11px;color:#999">${formatDateTime(m.data_cadastro)}</td>
+          <td><button class="btn-sm btn-danger" onclick="desativar(${m.id})">Desativar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderInscricoes(data) {
+      const body = document.getElementById('inscricoes-body');
+      document.getElementById('inscricoes-count').textContent = data.length;
+
+      if (!data.length) {
+        body.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="icon">📅</div>Nenhuma inscrição em eventos ainda</div></td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.map(i => `
+        <tr>
+          <td><strong>${esc(i.nome)}</strong></td>
+          <td>${esc(i.email)}</td>
+          <td>${esc(i.telefone)}</td>
+          <td>${esc(i.evento_titulo)}</td>
+          <td>${i.evento_data || '—'}</td>
+          <td style="font-size:11px;color:#999">${formatDateTime(i.data_inscricao)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s || '';
+      return d.innerHTML;
+    }
+
+    function filterTable(query) {
+      const q = query.toLowerCase();
+      if (currentTab === 'membros') {
+        renderMembros(allMembros.filter(m =>
+          (m.nome||'').toLowerCase().includes(q) ||
+          (m.email||'').toLowerCase().includes(q) ||
+          (m.telefone||'').includes(q)
+        ));
+      } else if (currentTab === 'inscricoes') {
+        renderInscricoes(allInscricoes.filter(i =>
+          (i.nome||'').toLowerCase().includes(q) ||
+          (i.email||'').toLowerCase().includes(q) ||
+          (i.evento_titulo||'').toLowerCase().includes(q)
+        ));
+      }
+    }
+
+    function statusBadge(status) {
+      const cls = {
+        'pendente': 'badge-pendente',
+        'aprovado': 'badge-aprovado',
+        'rejeitado': 'badge-rejeitado'
+      };
+      const labels = {
+        'pendente': 'Pendente',
+        'aprovado': 'Aprovado',
+        'rejeitado': 'Rejeitado'
+      };
+      return `<span class="badge ${cls[status] || 'badge-pendente'}">${labels[status] || status}</span>`;
+    }
+
+    function renderSolicitacoes(data) {
+      const body = document.getElementById('solicitacoes-body');
+      document.getElementById('solicitacoes-count').textContent = data.length;
+
+      if (!data.length) {
+        body.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="icon">📋</div>Nenhuma solicitação encontrada</div></td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.map(s => {
+        const actions = s.status === 'pendente'
+          ? `<button class="btn-approve" onclick="aprovarSolicitacao(${s.id})">Aprovar</button> <button class="btn-reject" onclick="rejectSolicitacao(${s.id})">Rejeitar</button>`
+          : '—';
+
+        return `
+          <tr>
+            <td><strong>${esc(s.nome_membro)}</strong></td>
+            <td>${esc(s.email)}</td>
+            <td>${esc(s.atividade || '—')}</td>
+            <td><strong>${s.pontos || 0}</strong></td>
+            <td>${esc(s.prova_descricao || '—')}</td>
+            <td style="font-size:11px;color:#999">${formatDateTime(s.data_solicitacao)}</td>
+            <td>${statusBadge(s.status)}</td>
+            <td style="text-align:center">${actions}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function filterSolicitacoes(status, btn) {
+      currentSolicitacoesFilter = status;
+      document.querySelectorAll('.filter-buttons button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      await loadSolicitacoes(status);
+    }
+
+    async function loadSolicitacoes(status = 'pendente') {
+      try {
+        const endpoint = status === 'todas' ? '/api/solicitacoes' : `/api/solicitacoes?status=${status}`;
+        const res = await fetch(endpoint);
+        allSolicitacoes = await res.json();
+        renderSolicitacoes(allSolicitacoes);
+      } catch (err) {
+        console.error('Erro ao carregar solicitações:', err);
+      }
+    }
+
+    async function aprovarSolicitacao(id) {
+      try {
+        const res = await fetch('/api/aprovar-pontos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, admin_nota: 'Aprovado' })
+        });
+        if (res.ok) {
+          await loadSolicitacoes(currentSolicitacoesFilter);
+          loadAll();
+        } else {
+          alert('Erro ao aprovar solicitação');
+        }
+      } catch (err) {
+        console.error('Erro:', err);
+        alert('Erro ao aprovar solicitação');
+      }
+    }
+
+    async function rejectSolicitacao(id) {
+      const reason = prompt('Motivo da rejeição:');
+      if (reason === null) return;
+
+      try {
+        const res = await fetch('/api/rejeitar-pontos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, admin_nota: reason })
+        });
+        if (res.ok) {
+          await loadSolicitacoes(currentSolicitacoesFilter);
+          loadAll();
+        } else {
+          alert('Erro ao rejeitar solicitação');
+        }
+      } catch (err) {
+        console.error('Erro:', err);
+        alert('Erro ao rejeitar solicitação');
+      }
+    }
+
+    async function desativar(id) {
+      if (!confirm('Deseja desativar este membro?')) return;
+      await fetch(`/api/membros/${id}`, { method: 'DELETE' });
+      loadAll();
+    }
+
+    async function loadAll() {
+      try {
+        const [membrosRes, inscricoesRes, statsRes] = await Promise.all([
+          fetch('/api/membros'),
+          fetch('/api/inscricoes'),
+          fetch('/api/stats')
+        ]);
+
+        allMembros = await membrosRes.json();
+        allInscricoes = await inscricoesRes.json();
+        const stats = await statsRes.json();
+
+        document.getElementById('stat-total').textContent = stats.total_membros;
+        document.getElementById('stat-hoje').textContent = stats.novos_hoje;
+        document.getElementById('stat-inscricoes').textContent = stats.total_inscricoes;
+        document.getElementById('stat-pendentes').textContent = stats.pendentes || 0;
+
+        const niveisHtml = Object.entries(stats.por_nivel || {}).map(([n, c]) =>
+          `${nivelBadge(n)} <span style="font-size:13px;font-weight:700;margin-right:8px">${c}</span>`
+        ).join('') || '<span style="font-size:12px;color:#ccc">Nenhum</span>';
+        document.getElementById('stat-niveis').innerHTML = niveisHtml;
+
+        renderMembros(allMembros);
+        renderInscricoes(allInscricoes);
+      } catch (err) {
+        console.error('Erro ao carregar dados:', err);
+      }
+    }
+
+    loadAll();
+    // Auto-refresh a cada 30s
+    setInterval(loadAll, 30000);
+  </script>
+</body>
+</html>

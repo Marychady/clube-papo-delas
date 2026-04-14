@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Clube Papo Delas — Jornada</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.2/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+/* ─── LOGO SVG ─── */
+function PapoDelasLogo({ size = 120, light = false }) {
+  const main = light ? "#fff" : "#1a1a1a";
+  const pink = "#F2A0B7";
+  return (
+    <svg viewBox="0 0 400 200" width={size} height={size*0.5} style={{display:"block"}}>
+      <polygon points="60,20 70,55 100,40 78,68 105,90 70,82 60,115 50,82 15,90 42,68 20,40 50,55" fill={pink}/>
+      <text x="42" y="78" fontFamily="'Playfair Display',serif" fontSize="28" fontWeight="900" fill={main}>"</text>
+      <text x="62" y="78" fontFamily="'Playfair Display',serif" fontSize="28" fontWeight="900" fill={main}>"</text>
+      <text x="110" y="88" fontFamily="'DM Sans',sans-serif" fontSize="62" fontWeight="900" letterSpacing="-1" fill={main}>PAPO</text>
+      <text x="110" y="150" fontFamily="'DM Sans',sans-serif" fontSize="62" fontWeight="900" letterSpacing="-1" fill={main}>DELAS</text>
+      <path d="M330,155 L345,155 L345,175 L330,165 Z" fill={main}/>
+      <line x1="110" y1="158" x2="345" y2="158" stroke={main} strokeWidth="3"/>
+      <polygon points="340,110 342,118 350,116 344,122 348,130 340,126 332,130 336,122 330,116 338,118" fill={pink}/>
+    </svg>
+  );
+}
+
+/* ─── DATA ─── */
+const LEVELS = [
+  { id:0, name:"SÓCIA", min:0, max:999, color:"#E8699A", bg:"#FDF0F5", tagline:"Entrou. Pertence. Começa a caminhar.", benefits:["Onboarding com time Papo Delas + carta de compromisso","Acesso à comunidade Papo Delas (grupos + rede de apoio)","Acesso a encontros exclusivos do Clube","Descontos nos encontros da Casa Delas","Descontos nas aulas/mentorias online","Drive compartilhado com materiais, aulas, PDFs","Encontro fixo toda sexta-feira de manhã","1 happy hour mensal do Clube no Café Delas"] },
+  { id:1, name:"ATIVA", min:1000, max:2999, color:"#3A9BAD", bg:"#EEF8FA", tagline:"Participa, aparece, se envolve.", benefits:["Tudo do nível Sócia +","Kit exclusivo Clube Papo Delas","Pode levar 1 amiga para eventos","1 café por mês no Café Delas","Convite para encontros exclusivos","Acesso antecipado a eventos e vagas limitadas"] },
+  { id:2, name:"ENGAJADA", min:3000, max:6999, color:"#C0392B", bg:"#FDF0EE", tagline:"Multiplica oportunidades. Gera valor.", benefits:["Tudo dos níveis anteriores +","Link de indicação com comissão","Pode trazer 2 amigas por mês","Lista de espera para co-working na Casa Delas","Convites para eventos de empresas parceiras","Listada oficialmente como Parceira Papo Delas","Acesso a grupos estratégicos","Participação na criação de eventos mensais"] },
+  { id:3, name:"EMBAIXADORA", min:7000, max:Infinity, color:"#B8860B", bg:"#FDF8EE", tagline:"Representa o Papo. Lidera. Inspira.", benefits:["Tudo dos níveis anteriores +","Ministrar encontros do Papo Delas","Palestrar nos eventos Papo Delas","Convidar até 3 amigas por mês","Uso da Casa Delas (2h/semestre)","Dar mentorias dentro do Papo Delas","Remuneração Member Get Member","Participar do núcleo de liderança","Representar o Papo Delas em eventos externos"] },
+];
+
+const ACTIONS = [
+  { category:"Presença & Participação", items:[
+    {label:"Ir a um encontro do Clube",points:100},
+    {label:"Participar do encontro de sexta-feira",points:100},
+    {label:"Happy hour mensal do Clube",points:100},
+    {label:"Comentar ativamente nos grupos (por dia)",points:10},
+  ]},
+  { category:"Conteúdo & Visibilidade", items:[
+    {label:"Stories marcando o Papo Delas",points:50},
+    {label:"Post no feed marcando o Papo Delas",points:100},
+    {label:"Fazer Reels para o Papo Delas",points:200},
+    {label:"Criar conteúdo aprovado pelo time",points:300},
+    {label:"Criar material de apoio (PDF, aula, planilha)",points:400},
+  ]},
+  { category:"Expansão da Comunidade", items:[
+    {label:"Levar uma amiga para evento",points:150},
+    {label:"Indicar amiga que entra no Clube",points:300},
+    {label:"Amiga indicada vira Ativa (bônus)",points:200},
+    {label:"Amiga indicada vira Engajada (bônus)",points:300},
+  ]},
+  { category:"Negócio & Parcerias", items:[
+    {label:"Trazer uma marca para conversar",points:300},
+    {label:"Fechar patrocínio",points:800},
+    {label:"Fechar evento na Casa Delas",points:1000},
+    {label:"Representar o Papo Delas em evento externo",points:500},
+  ]},
+  { category:"Liderança & Impacto", items:[
+    {label:"Facilitar roda ou encontro",points:400},
+    {label:"Ministrar aula ou mentoria",points:600},
+    {label:"Palestrar em evento do Papo Delas",points:800},
+  ]},
+  { category:"Propósito Social", items:[
+    {label:"Participar de ação voluntária pelo Papo Delas",points:300},
+    {label:"Liderar ou organizar ação voluntária",points:600},
+  ]},
+];
+
+const MONTH_NAMES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const WEEKDAYS = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+
+const EVENTS = [
+  {id:1,title:"Encontro de Sexta-feira",date:"2026-04-17",time:"09:00",location:"Casa Delas",type:"recorrente",color:"#E8699A",description:"O encontro semanal fixo do Clube. Troca, conexão e presença garantida.",points:100,vagas:20,preco:null},
+  {id:2,title:"Happy Hour do Clube",date:"2026-04-24",time:"18:30",location:"Café Delas",type:"mensal",color:"#3A9BAD",description:"Um brinde às conexões do mês. Ambiente acolhedor e conversa boa.",points:100,vagas:30,preco:null},
+  {id:3,title:"Papo Delas — 3ª Edição",date:"2026-05-08",time:"18:00",location:"Casa Delas",type:"especial",color:"#B8860B",description:"O grande evento do Clube. Palestras, networking, trocas e muita inspiração entre mulheres.",points:200,vagas:80,preco:"R$ 90,00"},
+  {id:4,title:"Encontro de Sexta-feira",date:"2026-04-24",time:"09:00",location:"Casa Delas",type:"recorrente",color:"#E8699A",description:"O encontro semanal fixo do Clube.",points:100,vagas:20,preco:null},
+  {id:5,title:"Roda de Mentoria",date:"2026-05-15",time:"19:00",location:"Online",type:"especial",color:"#C0392B",description:"Roda de conversa com embaixadoras sobre carreira, negócios e propósito.",points:150,vagas:15,preco:"R$ 40,00"},
+  {id:6,title:"Encontro de Sexta-feira",date:"2026-05-22",time:"09:00",location:"Casa Delas",type:"recorrente",color:"#E8699A",description:"O encontro semanal fixo do Clube.",points:100,vagas:20,preco:null},
+];
+
+function getLevelFromPoints(p){for(let i=LEVELS.length-1;i>=0;i--)if(p>=LEVELS[i].min)return LEVELS[i];return LEVELS[0];}
+function formatDate(s){const[,m,d]=s.split("-").map(Number);return`${d} de ${MONTH_NAMES[m-1]}`;}
+function formatDateTime(dt){if(!dt)return"—";const d=new Date(dt);return d.toLocaleDateString("pt-BR")+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});}
+
+function StarBurst({color,size=40}){return<svg width={size} height={size} viewBox="0 0 100 100" fill={color} style={{flexShrink:0}}><polygon points="50,2 53,44 96,40 58,56 80,96 50,68 20,96 42,56 4,40 47,44"/></svg>;}
+function Toast({msg,onDone}){useEffect(()=>{const t=setTimeout(onDone,2400);return()=>clearTimeout(t);},[]);return<div style={{position:"fixed",bottom:90,left:"50%",transform:"translateX(-50%)",background:"#1a1a1a",color:"#fff",borderRadius:999,padding:"12px 24px",fontSize:13,fontFamily:"'DM Sans',sans-serif",zIndex:9999,boxShadow:"0 8px 32px rgba(0,0,0,0.25)",whiteSpace:"nowrap",animation:"fadeUp 0.3s ease"}}>{msg}</div>;}
+function Badge({type,color}){return<span style={{background:color+"22",color,borderRadius:999,padding:"3px 10px",fontSize:10,fontWeight:700,letterSpacing:"0.07em",textTransform:"uppercase",whiteSpace:"nowrap"}}>{type==="recorrente"?"Recorrente":type==="mensal"?"Mensal":"Especial"}</span>;}
+
+function Field({label,placeholder,type="text",value,onChange,error}){
+  return(<div style={{marginBottom:14}}>
+    <label style={{fontSize:12,fontWeight:600,color:"#444",display:"block",marginBottom:5}}>{label}</label>
+    <input type={type} placeholder={placeholder} value={value} onChange={onChange}
+      style={{width:"100%",border:`1.5px solid ${error?"#e74c3c":"#e8e4df"}`,borderRadius:10,padding:"11px 14px",fontSize:15,fontFamily:"'DM Sans',sans-serif",outline:"none",background:"#FAF8F5",transition:"border-color 0.2s",boxSizing:"border-box"}}/>
+    {error&&<div style={{color:"#e74c3c",fontSize:11,marginTop:3}}>{error}</div>}
+  </div>);
+}
+function SelectField({label,options,value,onChange,error}){
+  return(<div style={{marginBottom:14}}>
+    <label style={{fontSize:12,fontWeight:600,color:"#444",display:"block",marginBottom:5}}>{label}</label>
+    <select value={value} onChange={onChange}
+      style={{width:"100%",border:`1.5px solid ${error?"#e74c3c":"#e8e4df"}`,borderRadius:10,padding:"11px 14px",fontSize:15,fontFamily:"'DM Sans',sans-serif",outline:"none",background:"#FAF8F5",boxSizing:"border-box",appearance:"none"}}>
+      <option value="">Selecione...</option>
+      {options.map(o=><option key={o} value={o}>{o}</option>)}
+    </select>
+  </div>);
+}
+
+/* ═══════════════════════════════════════
+   PERFIL DA ASSINANTE (NOVO)
+   ═══════════════════════════════════════ */
+function PerfilTab({user, onLogout, onToast}) {
+  const [subTab, setSubTab] = useState("resumo");
+  const [historico, setHistorico] = useState([]);
+  const [meusEventos, setMeusEventos] = useState([]);
+  const [minhasSolicitacoes, setMinhasSolicitacoes] = useState([]);
+  const [loadingHist, setLoadingHist] = useState(false);
+
+  const level = getLevelFromPoints(user.pontos || 0);
+  const nextLevel = LEVELS[level.id+1] || null;
+  const progIn = (user.pontos||0) - level.min;
+  const range = nextLevel ? nextLevel.min - level.min : 1;
+  const pct = nextLevel ? Math.min((progIn/range)*100,100) : 100;
+  const getStatusColor = (status) => {
+    switch(status) {
+      case "pendente": return "#B8860B";
+      case "aprovado": return "#27AE60";
+      case "rejeitado": return "#E74C3C";
+      default: return "#999";
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    switch(status) {
+      case "pendente": return "Pendente";
+      case "aprovado": return "Aprovado";
+      case "rejeitado": return "Rejeitado";
+      default: return status;
+    }
+  };
+
+  const loadData = useCallback(async () => {
+    setLoadingHist(true);
+    try {
+      const [hRes, eRes, sRes] = await Promise.all([
+        fetch(`/api/meu-historico?email=${encodeURIComponent(user.email)}`),
+        fetch(`/api/meus-eventos?email=${encodeURIComponent(user.email)}`),
+        fetch(`/api/minhas-solicitacoes?email=${encodeURIComponent(user.email)}`)
+      ]);
+      if(hRes.ok) setHistorico(await hRes.json());
+      if(eRes.ok) setMeusEventos(await eRes.json());
+      if(sRes.ok) setMinhasSolicitacoes(await sRes.json());
+    } catch(e) {}
+    setLoadingHist(false);
+  }, [user.email]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const subTabs = [
+    {id:"resumo", label:"Resumo", icon:"✦"},
+    {id:"pontos", label:"Pontuações", icon:"⭐"},
+    {id:"eventos", label:"Meus Eventos", icon:"📅"},
+    {id:"aulas",  label:"Aulas", icon:"🎬"},
+  ];
+
+  return (
+    <div>
+      {/* Profile header card */}
+      <div style={{background:`linear-gradient(135deg, ${level.color}15, ${level.color}08)`,border:`1.5px solid ${level.color}33`,borderRadius:20,padding:22,marginBottom:18}}>
+        <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:16}}>
+          <div style={{width:56,height:56,borderRadius:"50%",background:level.color,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+            <span style={{color:"#fff",fontSize:22,fontWeight:900,fontFamily:"'Playfair Display',serif"}}>{(user.nome||"?")[0].toUpperCase()}</span>
+          </div>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,lineHeight:1.2}}>{user.nome}</div>
+            <div style={{fontSize:12,color:"#999",marginTop:2}}>{user.email}</div>
+            {user.instagram && <div style={{fontSize:11,color:level.color,marginTop:1}}>{user.instagram}</div>}
+          </div>
+        </div>
+
+        {/* Level badge */}
+        <div style={{display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,0.7)",borderRadius:12,padding:"12px 14px",marginBottom:10}}>
+          <StarBurst color={level.color} size={22}/>
+          <div style={{flex:1}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+              <span style={{fontSize:13,fontWeight:700,color:level.color,letterSpacing:"0.06em"}}>{level.name}</span>
+              <span style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:700,color:level.color}}>{(user.pontos||0).toLocaleString("pt-BR")} ✦</span>
+            </div>
+            <div className="prog"><div className="prog-fill" style={{width:`${pct}%`,background:level.color}}/></div>
+            <div style={{fontSize:10,color:"#aaa",marginTop:4}}>
+              {nextLevel ? `Faltam ${(nextLevel.min-(user.pontos||0)).toLocaleString("pt-BR")} estrelas para ${nextLevel.name}` : "Nível máximo alcançado! 🌟"}
+            </div>
+          </div>
+        </div>
+
+        {/* Mini stats */}
+        <div style={{display:"flex",gap:8}}>
+          <div style={{flex:1,background:"rgba(255,255,255,0.6)",borderRadius:10,padding:"10px 12px",textAlign:"center"}}>
+            <div style={{fontSize:18,fontWeight:900,fontFamily:"'Playfair Display',serif",color:level.color}}>{meusEventos.length}</div>
+            <div style={{fontSize:9,color:"#999",letterSpacing:"0.08em",textTransform:"uppercase"}}>Eventos</div>
+          </div>
+          <div style={{flex:1,background:"rgba(255,255,255,0.6)",borderRadius:10,padding:"10px 12px",textAlign:"center"}}>
+            <div style={{fontSize:18,fontWeight:900,fontFamily:"'Playfair Display',serif",color:level.color}}>{historico.length}</div>
+            <div style={{fontSize:9,color:"#999",letterSpacing:"0.08em",textTransform:"uppercase"}}>Atividades</div>
+          </div>
+          <div style={{flex:1,background:"rgba(255,255,255,0.6)",borderRadius:10,padding:"10px 12px",textAlign:"center"}}>
+            <div style={{fontSize:18,fontWeight:900,fontFamily:"'Playfair Display',serif",color:level.color}}>
+              {new Date(user.data_cadastro).toLocaleDateString("pt-BR",{month:"short",year:"2-digit"})}
+            </div>
+            <div style={{fontSize:9,color:"#999",letterSpacing:"0.08em",textTransform:"uppercase"}}>Membro desde</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sub-tabs */}
+      <div style={{display:"flex",gap:4,marginBottom:18,overflowX:"auto"}}>
+        {subTabs.map(st => (
+          <button key={st.id} onClick={()=>setSubTab(st.id)}
+            style={{background:subTab===st.id?"#1a1a1a":"#fff",color:subTab===st.id?"#fff":"#666",
+              border:`1.5px solid ${subTab===st.id?"#1a1a1a":"#f0ede8"}`,borderRadius:10,padding:"8px 14px",
+              fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"'DM Sans',sans-serif",whiteSpace:"nowrap",
+              display:"flex",alignItems:"center",gap:5,transition:"all 0.15s"}}>
+            <span style={{fontSize:13}}>{st.icon}</span>{st.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ─── RESUMO ─── */}
+      {subTab==="resumo" && (
+        <div>
+          {/* Journey */}
+          <div style={{marginBottom:20}}>
+            <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:12}}>Sua jornada</div>
+            <div style={{display:"flex",alignItems:"center"}}>
+              {LEVELS.map((l,i)=>(
+                <div key={l.id} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",position:"relative"}}>
+                  {i<LEVELS.length-1&&<div style={{position:"absolute",top:16,left:"50%",width:"100%",height:2,background:l.id<level.id?l.color:"#e8e4df",zIndex:0}}/>}
+                  <div style={{zIndex:1,background:l.id<=level.id?l.color:"#e8e4df",borderRadius:"50%",width:32,height:32,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:l.id===level.id?`0 0 0 4px ${l.color}33`:"none"}}>
+                    <StarBurst color={l.id<=level.id?"#fff":"#bbb"} size={13}/>
+                  </div>
+                  <div style={{fontSize:8,marginTop:4,textAlign:"center",color:l.id<=level.id?l.color:"#ccc",fontWeight:l.id===level.id?700:400}}>{l.name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent activity (last 5) */}
+          <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:10}}>Atividade recente</div>
+          {historico.length === 0 ? (
+            <div style={{textAlign:"center",padding:"32px 0",color:"#ccc",fontSize:13}}>
+              Nenhuma atividade registrada ainda. Vá para "Pontuar" e comece!
+            </div>
+          ) : historico.slice(0,5).map((h,i) => (
+            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"11px 14px",background:"#fff",border:"1.5px solid #f0ede8",borderRadius:11,marginBottom:6}}>
+              <div>
+                <div style={{fontSize:13,fontWeight:500}}>{h.descricao}</div>
+                <div style={{fontSize:10,color:"#bbb",marginTop:2}}>{formatDateTime(h.data_registro)}</div>
+              </div>
+              <span style={{color:level.color,fontWeight:700,fontSize:14,whiteSpace:"nowrap"}}>+{h.pontos} ✦</span>
+            </div>
+          ))}
+          {historico.length > 5 && (
+            <button onClick={()=>setSubTab("pontos")} style={{width:"100%",background:"none",border:"1.5px solid #f0ede8",borderRadius:10,padding:"10px",fontSize:12,fontWeight:600,color:"#E8699A",cursor:"pointer",fontFamily:"'DM Sans',sans-serif",marginTop:4}}>
+              Ver todas as pontuações →
+            </button>
+          )}
+
+          {/* Next events (upcoming confirmed) */}
+          {meusEventos.length > 0 && <>
+            <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:10,marginTop:20}}>Próximos eventos confirmados</div>
+            {meusEventos.filter(e=>new Date(e.evento_data)>=new Date(new Date().toDateString())).slice(0,3).map((ev,i)=>(
+              <div key={i} style={{display:"flex",gap:11,padding:"12px 13px",background:"#fff",border:"1.5px solid #f0ede8",borderRadius:12,marginBottom:6}}>
+                <div style={{background:"#E8699A18",borderRadius:8,padding:"5px 9px",textAlign:"center",flexShrink:0}}>
+                  <div style={{fontSize:16,fontWeight:900,color:"#E8699A",fontFamily:"'Playfair Display',serif",lineHeight:1}}>{ev.evento_data.split("-")[2]}</div>
+                  <div style={{fontSize:8,color:"#E8699A",fontWeight:700,textTransform:"uppercase"}}>{MONTH_NAMES[parseInt(ev.evento_data.split("-")[1])-1].slice(0,3)}</div>
+                </div>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:700,fontSize:13}}>{ev.evento_titulo}</div>
+                  <div style={{fontSize:11,color:"#aaa",marginTop:2}}>Inscrição confirmada ✓</div>
+                </div>
+              </div>
+            ))}
+          </>}
+
+          {/* Info card */}
+          <div style={{background:"#fff",border:"1.5px solid #f0ede8",borderRadius:13,padding:16,marginTop:16}}>
+            <div style={{fontSize:11,color:"#999",lineHeight:1.7}}>
+              <strong style={{color:"#555"}}>Seus dados:</strong><br/>
+              {user.profissao && <>Profissão: {user.profissao}<br/></>}
+              Telefone: {user.telefone}<br/>
+              Membro desde: {new Date(user.data_cadastro).toLocaleDateString("pt-BR")}
+            </div>
+          </div>
+
+          <button onClick={onLogout} style={{width:"100%",background:"none",border:"1.5px solid #e8e4df",borderRadius:12,padding:"12px",fontSize:13,fontWeight:600,color:"#999",cursor:"pointer",fontFamily:"'DM Sans',sans-serif",marginTop:16}}>
+            Sair da conta
+          </button>
+        </div>
+      )}
+
+      {/* ─── PONTUAÇÕES ─── */}
+      {subTab==="pontos" && (
+        <div>
+          <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:14}}>Histórico completo de pontuações</div>
+          {loadingHist && <div style={{textAlign:"center",padding:20,color:"#ccc"}}>Carregando...</div>}
+          {!loadingHist && historico.length === 0 && (
+            <div style={{textAlign:"center",padding:"48px 20px",color:"#ccc"}}>
+              <StarBurst color="#e8e4df" size={42}/>
+              <div style={{marginTop:14,fontSize:14}}>Nenhuma pontuação registrada.</div>
+              <div style={{fontSize:12,marginTop:5}}>Use a aba "Pontuar" para começar a ganhar estrelas!</div>
+            </div>
+          )}
+          {historico.map((h,i) => (
+            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 14px",background:i%2===0?"#fff":"#FAFAF8",border:"1px solid #f5f2ee",borderRadius:i===0?`11px 11px ${historico.length===1?"11px 11px":"0 0"}`:i===historico.length-1?"0 0 11px 11px":"0",marginBottom:0}}>
+              <div>
+                <div style={{fontSize:13,fontWeight:500}}>{h.descricao}</div>
+                <div style={{fontSize:10,color:"#bbb",marginTop:2}}>{formatDateTime(h.data_registro)}</div>
+              </div>
+              <span style={{color:level.color,fontWeight:700,fontSize:14,whiteSpace:"nowrap"}}>+{h.pontos} ✦</span>
+            </div>
+          ))}
+          {historico.length > 0 && (
+            <div style={{textAlign:"center",fontSize:12,color:"#ccc",marginTop:12}}>
+              Total: <strong style={{color:level.color}}>{historico.reduce((s,h)=>s+h.pontos,0).toLocaleString("pt-BR")} estrelas</strong> em {historico.length} atividades
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─── MEUS EVENTOS ─── */}
+      {subTab==="eventos" && (
+        <div>
+          <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:14}}>Eventos que você se inscreveu</div>
+          {meusEventos.length === 0 ? (
+            <div style={{textAlign:"center",padding:"48px 20px",color:"#ccc"}}>
+              <div style={{fontSize:42,marginBottom:12}}>📅</div>
+              <div style={{fontSize:14}}>Nenhum evento confirmado.</div>
+              <div style={{fontSize:12,marginTop:5}}>Vá para "Eventos" e inscreva-se!</div>
+            </div>
+          ) : (
+            <div>
+              {/* Upcoming */}
+              {meusEventos.filter(e=>new Date(e.evento_data)>=new Date(new Date().toDateString())).length > 0 && (
+                <div style={{marginBottom:20}}>
+                  <div style={{fontSize:10,fontWeight:700,color:"#3A9BAD",marginBottom:8,letterSpacing:"0.06em"}}>PRÓXIMOS</div>
+                  {meusEventos.filter(e=>new Date(e.evento_data)>=new Date(new Date().toDateString()))
+                    .sort((a,b)=>a.evento_data.localeCompare(b.evento_data))
+                    .map((ev,i)=>(
+                    <div key={i} style={{display:"flex",gap:12,padding:"14px",background:"#fff",border:"1.5px solid #3A9BAD33",borderRadius:13,marginBottom:8}}>
+                      <div style={{background:"#3A9BAD18",borderRadius:10,padding:"8px 12px",textAlign:"center",flexShrink:0}}>
+                        <div style={{fontSize:20,fontWeight:900,color:"#3A9BAD",fontFamily:"'Playfair Display',serif",lineHeight:1}}>{ev.evento_data.split("-")[2]}</div>
+                        <div style={{fontSize:9,color:"#3A9BAD",fontWeight:700,textTransform:"uppercase"}}>{MONTH_NAMES[parseInt(ev.evento_data.split("-")[1])-1].slice(0,3)}</div>
+                      </div>
+                      <div style={{flex:1}}>
+                        <div style={{fontWeight:700,fontSize:14}}>{ev.evento_titulo}</div>
+                        <div style={{fontSize:11,color:"#3A9BAD",marginTop:4,fontWeight:600}}>✓ Inscrição confirmada</div>
+                        <div style={{fontSize:10,color:"#bbb",marginTop:2}}>Inscrito em {formatDateTime(ev.data_inscricao)}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Past */}
+              {meusEventos.filter(e=>new Date(e.evento_data)<new Date(new Date().toDateString())).length > 0 && (
+                <div>
+                  <div style={{fontSize:10,fontWeight:700,color:"#999",marginBottom:8,letterSpacing:"0.06em"}}>ANTERIORES</div>
+                  {meusEventos.filter(e=>new Date(e.evento_data)<new Date(new Date().toDateString()))
+                    .sort((a,b)=>b.evento_data.localeCompare(a.evento_data))
+                    .map((ev,i)=>(
+                    <div key={i} style={{display:"flex",gap:12,padding:"12px 14px",background:"#FAFAF8",border:"1px solid #f0ede8",borderRadius:12,marginBottom:6,opacity:0.7}}>
+                      <div style={{background:"#e8e4df33",borderRadius:8,padding:"5px 9px",textAlign:"center",flexShrink:0}}>
+                        <div style={{fontSize:16,fontWeight:900,color:"#999",fontFamily:"'Playfair Display',serif",lineHeight:1}}>{ev.evento_data.split("-")[2]}</div>
+                        <div style={{fontSize:8,color:"#bbb",fontWeight:700,textTransform:"uppercase"}}>{MONTH_NAMES[parseInt(ev.evento_data.split("-")[1])-1].slice(0,3)}</div>
+                      </div>
+                      <div style={{flex:1}}>
+                        <div style={{fontWeight:600,fontSize:13,color:"#777"}}>{ev.evento_titulo}</div>
+                        <div style={{fontSize:10,color:"#bbb",marginTop:2}}>Participou</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─── AULAS (futuro YouTube) ─── */}
+      {subTab==="aulas" && (
+        <div style={{textAlign:"center",padding:"40px 20px"}}>
+          <div style={{fontSize:48,marginBottom:16}}>🎬</div>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,marginBottom:8}}>Aulas em breve!</div>
+          <div style={{fontSize:13,color:"#999",lineHeight:1.7,maxWidth:280,margin:"0 auto"}}>
+            Em breve você terá acesso aqui às aulas gravadas exclusivas do Clube Papo Delas.
+          </div>
+          <div style={{background:"#E8699A18",border:"1.5px solid #E8699A33",borderRadius:12,padding:"14px 18px",margin:"24px auto 0",maxWidth:300}}>
+            <div style={{fontSize:12,color:"#E8699A",fontWeight:600}}>Conteúdo exclusivo para sócias do Clube</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   LOGIN SCREEN
+   ═══════════════════════════════════════ */
+function LoginScreen({onLogin, onGoToCadastro}) {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin() {
+    if (!email.includes("@")) { setError("Informe um e-mail válido"); return; }
+    setLoading(true);
+    try {
+      const res = await fetch('/api/login', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({email})
+      });
+      const data = await res.json();
+      if (res.ok) { onLogin(data.membro); }
+      else { setError(data.error || "Erro ao entrar"); }
+    } catch(e) { setError("Erro de conexão"); }
+    setLoading(false);
+  }
+
+  return (
+    <div style={{textAlign:"center"}}>
+      <div style={{marginBottom:24}}>
+        <PapoDelasLogo size={160} />
+      </div>
+      <div style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:900,marginBottom:6}}>Área da Sócia</div>
+      <div style={{fontSize:13,color:"#999",marginBottom:24}}>Entre com seu e-mail para acessar seu perfil</div>
+
+      <div style={{background:"#fff",border:"1.5px solid #f0ede8",borderRadius:16,padding:22,textAlign:"left",marginBottom:16}}>
+        <Field label="Seu e-mail" placeholder="seu@email.com" type="email" value={email}
+          onChange={e=>{setEmail(e.target.value);setError("");}} error={error} />
+        <button onClick={handleLogin} disabled={loading}
+          style={{width:"100%",background:loading?"#ccc":"#E8699A",color:"#fff",border:"none",borderRadius:14,
+            padding:"15px",fontSize:16,fontWeight:700,cursor:loading?"wait":"pointer",
+            fontFamily:"'DM Sans',sans-serif",transition:"background 0.2s"}}>
+          {loading ? "Entrando..." : "Entrar ✦"}
+        </button>
+      </div>
+
+      <div style={{fontSize:13,color:"#999"}}>
+        Ainda não é sócia?{" "}
+        <button onClick={onGoToCadastro} style={{background:"none",border:"none",color:"#E8699A",fontWeight:700,cursor:"pointer",fontSize:13,fontFamily:"'DM Sans',sans-serif"}}>
+          Cadastre-se aqui →
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   CADASTRO
+   ═══════════════════════════════════════ */
+function CadastroTab({onSuccess}) {
+  const [form,setForm] = useState({nome:"",email:"",telefone:"",instagram:"",profissao:"",como_conheceu:""});
+  const [errors,setErrors] = useState({});
+  const [loading,setLoading] = useState(false);
+  const [done,setDone] = useState(false);
+
+  function validate(){const e={};if(!form.nome.trim())e.nome="Informe seu nome";if(!form.email.includes("@")||!form.email.includes("."))e.email="E-mail inválido";if(form.telefone.replace(/\D/g,"").length<10)e.telefone="Telefone inválido";return e;}
+
+  async function submit(){
+    const e=validate();if(Object.keys(e).length){setErrors(e);return;}
+    setLoading(true);
+    try{
+      const res=await fetch('/api/cadastro',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+      const data=await res.json();
+      if(res.ok){setDone(true);onSuccess&&onSuccess(data.message);}
+      else{setErrors({email:data.error||"Erro ao cadastrar"});}
+    }catch(err){setErrors({email:"Erro de conexão."});}
+    setLoading(false);
+  }
+  const f=v=>e=>{setForm(p=>({...p,[v]:e.target.value}));setErrors(p=>({...p,[v]:""}));};
+
+  if(done) return(
+    <div style={{textAlign:"center",padding:"40px 0"}}>
+      <div style={{fontSize:56,marginBottom:16}}>🌟</div>
+      <div style={{fontFamily:"'Playfair Display',serif",fontSize:24,fontWeight:900,marginBottom:10}}>Bem-vinda ao Clube!</div>
+      <div style={{fontSize:14,color:"#666",lineHeight:1.7,marginBottom:24}}>{form.nome.split(" ")[0]}, seu cadastro foi realizado com sucesso.</div>
+      <button onClick={()=>{setDone(false);setForm({nome:"",email:"",telefone:"",instagram:"",profissao:"",como_conheceu:""});}}
+        style={{background:"#1a1a1a",color:"#fff",border:"none",borderRadius:14,padding:"13px 32px",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>Novo cadastro</button>
+    </div>
+  );
+
+  return (
+    <div>
+      <div style={{textAlign:"center",marginBottom:24}}>
+        <PapoDelasLogo size={160}/>
+        <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,marginTop:12}}>Faça parte do Clube</div>
+        <div style={{fontSize:13,color:"#999",marginTop:4}}>Preencha seus dados para entrar na comunidade</div>
+      </div>
+      <div style={{background:"#fff",border:"1.5px solid #f0ede8",borderRadius:16,padding:20}}>
+        <Field label="Nome completo *" placeholder="Seu nome" value={form.nome} onChange={f("nome")} error={errors.nome}/>
+        <Field label="E-mail *" placeholder="seu@email.com" type="email" value={form.email} onChange={f("email")} error={errors.email}/>
+        <Field label="Telefone / WhatsApp *" placeholder="(21) 99999-9999" type="tel" value={form.telefone} onChange={f("telefone")} error={errors.telefone}/>
+        <Field label="Instagram" placeholder="@seuperfil" value={form.instagram} onChange={f("instagram")}/>
+        <Field label="Profissão" placeholder="O que você faz?" value={form.profissao} onChange={f("profissao")}/>
+        <SelectField label="Como conheceu o Papo Delas?" value={form.como_conheceu} onChange={f("como_conheceu")}
+          options={["Instagram","Indicação de amiga","Evento","Google","LinkedIn","Outro"]}/>
+        <button onClick={submit} disabled={loading}
+          style={{width:"100%",background:loading?"#ccc":"#E8699A",color:"#fff",border:"none",borderRadius:14,padding:"15px",fontSize:16,fontWeight:700,cursor:loading?"wait":"pointer",fontFamily:"'DM Sans',sans-serif",marginTop:8}}>
+          {loading?"Cadastrando...":"Quero fazer parte ✦"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   EVENT MODAL
+   ═══════════════════════════════════════ */
+function EventModal({event,onClose,onRegister,userEmail}) {
+  const [step,setStep]=useState("detail");
+  const [form,setForm]=useState({nome:"",email:userEmail||"",telefone:""});
+  const [errors,setErrors]=useState({});
+
+  function validate(){const e={};if(!form.nome.trim())e.nome="Informe seu nome";if(!form.email.includes("@"))e.email="Email inválido";if(form.telefone.replace(/\D/g,"").length<10)e.telefone="Telefone inválido";return e;}
+  async function submit(){
+    const e=validate();if(Object.keys(e).length){setErrors(e);return;}
+    try{await fetch('/api/inscricao-evento',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...form,evento_titulo:event.title,evento_data:event.date})});}catch(err){}
+    onRegister(event,form);setStep("success");
+  }
+  const f=v=>e=>{setForm(p=>({...p,[v]:e.target.value}));setErrors(p=>({...p,[v]:""}));};
+
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div style={{background:"#fff",borderRadius:"24px 24px 0 0",width:"100%",maxWidth:480,maxHeight:"92vh",overflowY:"auto",paddingBottom:40}}>
+        <div style={{display:"flex",justifyContent:"center",padding:"14px 0 0"}}><div style={{width:36,height:4,borderRadius:2,background:"#e0dbd4"}}/></div>
+        <div style={{height:5,background:event.color,margin:"12px 0 0"}}/>
+        <div style={{padding:"20px 24px"}}>
+          {step==="detail"&&<>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16}}>
+              <div style={{flex:1,paddingRight:10}}>
+                <Badge type={event.type} color={event.color}/>
+                <div style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:900,marginTop:8,lineHeight:1.25}}>{event.title}</div>
+              </div>
+              <button onClick={onClose} style={{background:"#f5f2ee",border:"none",borderRadius:"50%",width:36,height:36,cursor:"pointer",fontSize:18,color:"#666",flexShrink:0}}>×</button>
+            </div>
+            {[["📅",formatDate(event.date)+" · "+event.time],["📍",event.location],["⭐",`+${event.points} estrelas`],["👥",`${event.vagas} vagas`],event.preco?["💳",event.preco]:["🎟️","Gratuito para sócias"]].map(([ic,tx])=>(
+              <div key={tx} style={{display:"flex",gap:10,alignItems:"center",fontSize:13,color:"#444",marginBottom:8}}><span style={{fontSize:16}}>{ic}</span><span>{tx}</span></div>
+            ))}
+            <p style={{fontSize:13,color:"#666",lineHeight:1.75,margin:"16px 0 24px"}}>{event.description}</p>
+            <button onClick={()=>setStep("form")} style={{width:"100%",background:event.color,color:"#fff",border:"none",borderRadius:14,padding:"15px",fontSize:16,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>Quero me inscrever →</button>
+          </>}
+          {step==="form"&&<>
+            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+              <button onClick={()=>setStep("detail")} style={{background:"#f5f2ee",border:"none",borderRadius:"50%",width:36,height:36,cursor:"pointer",fontSize:18,color:"#666"}}>←</button>
+              <div><div style={{fontWeight:700,fontSize:15}}>Inscrição</div><div style={{fontSize:11,color:"#aaa"}}>{event.title}</div></div>
+            </div>
+            <Field label="Nome completo" placeholder="Seu nome" value={form.nome} onChange={f("nome")} error={errors.nome}/>
+            <Field label="E-mail" placeholder="seu@email.com" type="email" value={form.email} onChange={f("email")} error={errors.email}/>
+            <Field label="Telefone / WhatsApp" placeholder="(21) 99999-9999" type="tel" value={form.telefone} onChange={f("telefone")} error={errors.telefone}/>
+            {event.preco&&<div style={{background:"#f5f2ee",borderRadius:12,padding:"12px 14px",marginBottom:16,fontSize:13,color:"#555"}}>💳 Valor: <strong>{event.preco}</strong> · Link de pagamento enviado por e-mail após inscrição.</div>}
+            <button onClick={submit} style={{width:"100%",background:event.color,color:"#fff",border:"none",borderRadius:14,padding:"15px",fontSize:16,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>Confirmar inscrição ✦</button>
+          </>}
+          {step==="success"&&(
+            <div style={{textAlign:"center",padding:"24px 0"}}>
+              <div style={{fontSize:52,marginBottom:16}}>🌟</div>
+              <div style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:900,marginBottom:8}}>Inscrição confirmada!</div>
+              <div style={{fontSize:14,color:"#666",lineHeight:1.7,marginBottom:8}}>{form.nome.split(" ")[0]}, sua inscrição para <strong>{event.title}</strong> foi recebida.</div>
+              {event.preco&&<div style={{fontSize:12,color:"#999",marginBottom:8}}>Link de pagamento enviado para <strong>{form.email}</strong>.</div>}
+              <div style={{background:event.color+"18",border:`1.5px solid ${event.color}33`,borderRadius:12,padding:"12px 16px",margin:"16px 0 24px"}}>
+                <div style={{fontSize:13,color:event.color,fontWeight:700}}>⭐ +{event.points} estrelas serão creditadas após o evento!</div>
+              </div>
+              <button onClick={onClose} style={{background:"#1a1a1a",color:"#fff",border:"none",borderRadius:14,padding:"13px 32px",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>Fechar</button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   CALENDAR TAB
+   ═══════════════════════════════════════ */
+function CalendarTab({onEventClick}) {
+  const today=new Date();
+  const[year,setYear]=useState(today.getFullYear());
+  const[month,setMonth]=useState(today.getMonth());
+  const days=new Date(year,month+1,0).getDate();
+  const start=new Date(year,month,1).getDay();
+  const cells=Array.from({length:start+days},(_,i)=>i<start?null:i-start+1);
+  const monthEvs=EVENTS.filter(e=>{const[ey,em]=e.date.split("-").map(Number);return ey===year&&em===month+1;});
+  const evDay=d=>monthEvs.filter(e=>parseInt(e.date.split("-")[2])===d);
+  function prev(){if(month===0){setMonth(11);setYear(y=>y-1);}else setMonth(m=>m-1);}
+  function next(){if(month===11){setMonth(0);setYear(y=>y+1);}else setMonth(m=>m+1);}
+  const upcoming=monthEvs.filter(e=>new Date(e.date)>=new Date(today.toDateString())).sort((a,b)=>a.date.localeCompare(b.date));
+
+  return(
+    <div>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+        <button onClick={prev} style={{background:"#f5f2ee",border:"none",borderRadius:"50%",width:36,height:36,cursor:"pointer",fontSize:18,color:"#555"}}>‹</button>
+        <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900}}>{MONTH_NAMES[month]} {year}</div>
+        <button onClick={next} style={{background:"#f5f2ee",border:"none",borderRadius:"50%",width:36,height:36,cursor:"pointer",fontSize:18,color:"#555"}}>›</button>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",marginBottom:6}}>
+        {WEEKDAYS.map(d=><div key={d} style={{textAlign:"center",fontSize:10,fontWeight:700,color:"#bbb",letterSpacing:"0.06em",padding:"4px 0"}}>{d}</div>)}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3,marginBottom:28}}>
+        {cells.map((day,i)=>{const evs=day?evDay(day):[];const isToday=day&&year===today.getFullYear()&&month===today.getMonth()&&day===today.getDate();
+          return(<div key={i} style={{minHeight:46,borderRadius:10,background:isToday?"#1a1a1a":evs.length?"#fff":"transparent",border:evs.length&&!isToday?"1.5px solid #f0ede8":"none",padding:"5px 3px",cursor:evs.length?"pointer":"default"}} onClick={()=>evs.length>=1?onEventClick(evs[0]):null}>
+            {day&&<><div style={{textAlign:"center",fontSize:12,fontWeight:isToday?700:400,color:isToday?"#fff":evs.length?"#1a1a1a":"#aaa",marginBottom:3}}>{day}</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:2,justifyContent:"center"}}>{evs.slice(0,3).map(e=><div key={e.id} style={{width:5,height:5,borderRadius:"50%",background:e.color}}/>)}</div></>}
+          </div>);
+        })}
+      </div>
+      <div style={{fontSize:10,letterSpacing:"0.14em",textTransform:"uppercase",color:"#bbb",marginBottom:14}}>Próximos eventos</div>
+      {upcoming.length===0&&<div style={{textAlign:"center",padding:"32px 0",color:"#ccc",fontSize:13}}>Nenhum evento neste mês</div>}
+      {upcoming.map(ev=>(
+        <div key={ev.id} onClick={()=>onEventClick(ev)}
+          style={{display:"flex",gap:12,padding:"13px 14px",background:"#fff",border:"1.5px solid #f0ede8",borderRadius:13,marginBottom:9,cursor:"pointer",transition:"border-color 0.15s"}}
+          onMouseEnter={e=>e.currentTarget.style.borderColor=ev.color} onMouseLeave={e=>e.currentTarget.style.borderColor="#f0ede8"}>
+          <div style={{background:ev.color+"18",borderRadius:8,padding:"6px 10px",textAlign:"center",flexShrink:0}}>
+            <div style={{fontSize:18,fontWeight:900,color:ev.color,fontFamily:"'Playfair Display',serif",lineHeight:1}}>{ev.date.split("-")[2]}</div>
+            <div style={{fontSize:9,color:ev.color,fontWeight:700,textTransform:"uppercase"}}>{MONTH_NAMES[parseInt(ev.date.split("-")[1])-1].slice(0,3)}</div>
+          </div>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:6}}>
+              <div style={{fontWeight:700,fontSize:13,lineHeight:1.3}}>{ev.title}</div><Badge type={ev.type} color={ev.color}/>
+            </div>
+            <div style={{fontSize:11,color:"#aaa",marginTop:3}}>🕐 {ev.time} · 📍 {ev.location}</div>
+            <div style={{fontSize:11,color:ev.color,marginTop:3,fontWeight:600}}>+{ev.points} ⭐ · {ev.preco||"Gratuito"}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════
+   MAIN APP
+   ═══════════════════════════════════════ */
+/* ═══════════════════════════════════════
+   ACTIONS TAB (SOLICITAR PONTOS)
+   ═══════════════════════════════════════ */
+function ActionsTab({user, onToast, onGoToPerfil}) {
+  const [selectedAction, setSelectedAction] = useState(null);
+  const [provaText, setProvaText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [minhasSolicitacoes, setMinhasSolicitacoes] = useState([]);
+  const [loadingSolicitations, setLoadingSolicitations] = useState(false);
+
+  // Load solicitations when user changes
+  useEffect(() => {
+    if (user) {
+      loadSolicitations();
+    }
+  }, [user]);
+
+  const loadSolicitations = useCallback(async () => {
+    if (!user) return;
+    setLoadingSolicitations(true);
+    try {
+      const res = await fetch(`/api/minhas-solicitacoes?email=${encodeURIComponent(user.email)}`);
+      if (res.ok) {
+        setMinhasSolicitacoes(await res.json());
+      }
+    } catch(e) {}
+    setLoadingSolicitations(false);
+  }, [user]);
+
+  async function handleSubmit() {
+    if (!selectedAction || !provaText.trim()) {
+      onToast("Selecione uma atividade e descreva a prova");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/solicitar-pontos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: user.email,
+          atividade: selectedAction.label,
+          pontos: selectedAction.points,
+          prova: provaText
+        })
+      });
+
+      if (res.ok) {
+        setSubmitted(true);
+        setSelectedAction(null);
+        setProvaText("");
+        onToast("Solicitação enviada! O time Papo Delas vai analisar.");
+        // Reload solicitations
+        setTimeout(() => loadSolicitations(), 500);
+        // Clear success message after 3 seconds
+        setTimeout(() => setSubmitted(false), 3000);
+      } else {
+        onToast("Erro ao enviar solicitação. Tente novamente.");
+      }
+    } catch(e) {
+      onToast("Erro ao enviar solicitação");
+    }
+    setSubmitting(false);
+  }
+
+  const getStatusColor = (status) => {
+    switch(status) {
+      case "pendente": return "#B8860B";
+      case "aprovado": return "#27AE60";
+      case "rejeitado": return "#E74C3C";
+      default: return "#999";
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    switch(status) {
+      case "pendente": return "Pendente";
+      case "aprovado": return "Aprovado";
+      case "rejeitado": return "Rejeitado";
+      default: return status;
+    }
+  };
+
+  // Not logged in state
+  if (!user) {
+    return (
+      <div style={{textAlign:"center",padding:"40px 20px"}}>
+        <div style={{fontSize:48,marginBottom:16}}>🔒</div>
+        <div style={{fontFamily:"'Playfair Display',serif",fontSize:22,fontWeight:900,marginBottom:8}}>Entre no seu perfil</div>
+        <div style={{fontSize:14,color:"#666",lineHeight:1.7,marginBottom:24}}>Entre com seu e-mail para solicitar pontuação pelas atividades que você realiza no Papo Delas.</div>
+        <button onClick={onGoToPerfil} 
+          style={{background:"linear-gradient(135deg, #E8699A, #C0392B)",color:"#fff",border:"none",borderRadius:12,padding:"13px 32px",fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>
+          Entrar no perfil →
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {!submitted && (
+        <>
+          <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:16}}>Solicitar pontuação</div>
+          
+          {/* Activity selection */}
+          <div style={{marginBottom:24}}>
+            <div style={{fontSize:12,fontWeight:600,color:"#444",marginBottom:10}}>Selecione a atividade</div>
+            {ACTIONS.map(cat=>(
+              <div key={cat.category} style={{marginBottom:16}}>
+                <div style={{fontSize:9,fontWeight:700,letterSpacing:"0.12em",textTransform:"uppercase",color:"#bbb",marginBottom:7,paddingBottom:5,borderBottom:"1px solid #f0ede8"}}>{cat.category}</div>
+                <div style={{display:"flex",flexDirection:"column",gap:6}}>
+                  {cat.items.map(item=>(
+                    <div 
+                      key={item.label}
+                      onClick={()=>setSelectedAction(item)}
+                      style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"12px 14px",background:selectedAction===item?"#E8699A18":"#fff",border:`1.5px solid ${selectedAction===item?"#E8699A":"#f0ede8"}`,borderRadius:11,cursor:"pointer",userSelect:"none",transition:"all 0.15s"}}
+                      onMouseEnter={e=>!selectedAction && (e.currentTarget.style.borderColor="#E8699A")} 
+                      onMouseLeave={e=>!selectedAction && (e.currentTarget.style.borderColor="#f0ede8")}>
+                      <span style={{fontSize:13,flex:1,paddingRight:10}}>{item.label}</span>
+                      <span style={{background:"#E8699A22",color:"#E8699A",borderRadius:999,padding:"3px 11px",fontSize:12,fontWeight:700,whiteSpace:"nowrap"}}>+{item.points} ✦</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Proof textarea */}
+          {selectedAction && (
+            <>
+              <div style={{marginBottom:16}}>
+                <label style={{fontSize:12,fontWeight:600,color:"#444",display:"block",marginBottom:8}}>Descreva a prova</label>
+                <textarea 
+                  value={provaText}
+                  onChange={e=>setProvaText(e.target.value)}
+                  placeholder={'ex: "Print do stories marcando @papodelas___" ou "Participei do encontro dia 17/04"'}
+                  style={{width:"100%",border:"1.5px solid #e8e4df",borderRadius:10,padding:"11px 14px",fontSize:14,fontFamily:"'DM Sans',sans-serif",outline:"none",background:"#FAF8F5",resize:"vertical",minHeight:80,boxSizing:"border-box"}}
+                />
+                <div style={{fontSize:11,color:"#bbb",marginTop:5}}>Seja específico para facilitar a análise do time.</div>
+              </div>
+
+              <button 
+                onClick={handleSubmit}
+                disabled={submitting}
+                style={{width:"100%",background:"#E8699A",color:"#fff",border:"none",borderRadius:11,padding:"14px",fontSize:15,fontWeight:700,cursor:submitting?"not-allowed":"pointer",fontFamily:"'DM Sans',sans-serif",opacity:submitting?0.7:1}}>
+                {submitting ? "Enviando..." : "Enviar solicitação"}
+              </button>
+            </>
+          )}
+        </>
+      )}
+
+      {submitted && (
+        <div style={{textAlign:"center",padding:"32px 20px",background:"#27AE6015",border:"1.5px solid #27AE60",borderRadius:12}}>
+          <div style={{fontSize:48,marginBottom:16}}>✨</div>
+          <div style={{fontFamily:"'Playfair Display',serif",fontSize:20,fontWeight:900,marginBottom:8,color:"#27AE60"}}>Solicitação enviada!</div>
+          <div style={{fontSize:14,color:"#555",lineHeight:1.7}}>O time Papo Delas vai analisar sua solicitação em breve.</div>
+        </div>
+      )}
+
+      {/* Minhas solicitações */}
+      {!submitted && minhasSolicitacoes.length > 0 && (
+        <>
+          <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:12,marginTop:24,paddingTop:16,borderTop:"1px solid #f0ede8"}}>Minhas solicitações</div>
+          {loadingSolicitations && <div style={{textAlign:"center",color:"#ccc",padding:16}}>Carregando...</div>}
+          {!loadingSolicitations && minhasSolicitacoes.map((sol,i)=>(
+            <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"12px 14px",background:"#fff",border:"1.5px solid #f0ede8",borderRadius:11,marginBottom:8}}>
+              <div style={{flex:1}}>
+                <div style={{fontSize:13,fontWeight:600}}>{sol.atividade}</div>
+                <div style={{fontSize:10,color:"#aaa",marginTop:2}}>{sol.prova?.substring(0,50)}...</div>
+              </div>
+              <span style={{background:getStatusColor(sol.status)+"22",color:getStatusColor(sol.status),borderRadius:999,padding:"4px 12px",fontSize:11,fontWeight:700,whiteSpace:"nowrap",marginLeft:8}}>
+                {getStatusLabel(sol.status)}
+              </span>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+
+function App() {
+  const [points,setPoints] = useState(0);
+  const [history,setHistory] = useState([]);
+  const [tab,setTab] = useState("home");
+  const [toast,setToast] = useState(null);
+  const [inputPts,setInputPts] = useState("");
+  const [animating,setAnimating] = useState(false);
+  const [activeEvent,setActiveEvent] = useState(null);
+  const [user, setUser] = useState(null); // logged in member
+
+  const level = getLevelFromPoints(user ? (user.pontos||0) : points);
+  const displayPoints = user ? (user.pontos||0) : points;
+  const nextLevel = LEVELS[level.id+1]||null;
+  const progIn = displayPoints - level.min;
+  const range = nextLevel ? nextLevel.min - level.min : 1;
+  const pct = nextLevel ? Math.min((progIn/range)*100,100) : 100;
+  const getStatusColor = (status) => {
+    switch(status) {
+      case "pendente": return "#B8860B";
+      case "aprovado": return "#27AE60";
+      case "rejeitado": return "#E74C3C";
+      default: return "#999";
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    switch(status) {
+      case "pendente": return "Pendente";
+      case "aprovado": return "Aprovado";
+      case "rejeitado": return "Rejeitado";
+      default: return status;
+    }
+  };
+
+  function addPoints(label,pts) {
+    setAnimating(true);
+    setTimeout(()=>setAnimating(false),600);
+
+    // Update local state only - backend calls now go through solicitar-pontos
+    setPoints(p=>p+pts);
+    
+    // Also update user pontos if logged in (for history display only)
+    if (user) {
+      setUser(u => ({...u, pontos: (u.pontos || 0) + pts}));
+    }
+
+    setHistory(h=>[{label,pts,time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})},...h.slice(0,29)]);
+    if(pts>0) setToast(`+${pts} estrelas — ${label}`);
+  }
+
+  function manualAdd() {
+    const v=parseInt(inputPts);
+    if(!isNaN(v)&&v>0){addPoints("Pontos manuais",v);setInputPts("");}
+  }
+
+  function handleRegister(event,form) {
+    setToast(`✅ Inscrição confirmada! +${event.points} estrelas após o evento`);
+  }
+
+  function handleLogin(membro) {
+    setUser(membro);
+    setTab("perfil");
+    setToast(`Bem-vinda de volta, ${membro.nome.split(" ")[0]}! ✦`);
+  }
+
+  function handleLogout() {
+    setUser(null);
+    setTab("home");
+    setToast("Você saiu da sua conta");
+  }
+
+  const tabs = [
+    {id:"home",     icon:"✦", label:"Início"},
+    {id:"cadastro", icon:"👤", label:"Cadastro"},
+    {id:"calendar", icon:"📅", label:"Eventos"},
+    {id:"actions",  icon:"⭐", label:"Pontuar"},
+    {id:"perfil",   icon:user?"💜":"🔒", label:user?"Perfil":"Entrar"},
+  ];
+
+  return (
+    <div style={{fontFamily:"'DM Sans',sans-serif",minHeight:"100vh",background:"#FAF8F5",color:"#1a1a1a",paddingBottom:80}}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Playfair+Display:wght@700;900&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;}
+        @keyframes fadeUp{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+        @keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+        .star-pop{animation:pop 0.6s ease}
+        .prog{border-radius:999px;height:7px;background:#e8e4df;overflow:hidden}
+        .prog-fill{height:100%;border-radius:999px;transition:width 0.8s cubic-bezier(.22,1,.36,1)}
+        input:focus,select:focus{border-color:#E8699A!important;box-shadow:0 0 0 3px #E8699A1A}
+        ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ddd;border-radius:2px}
+      `}</style>
+
+      {/* HEADER */}
+      <div style={{background:"#1a1a1a",color:"#fff",padding:"18px 20px 14px",position:"sticky",top:0,zIndex:100}}>
+        <div style={{maxWidth:480,margin:"0 auto"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+            <PapoDelasLogo size={90} light={true}/>
+            <div style={{textAlign:"right"}}>
+              <div className={animating?"star-pop":""} style={{display:"flex",alignItems:"center",gap:5,justifyContent:"flex-end"}}>
+                <StarBurst color={level.color} size={19}/>
+                <span style={{fontFamily:"'Playfair Display',serif",fontSize:26,fontWeight:700,color:level.color}}>{displayPoints.toLocaleString("pt-BR")}</span>
+              </div>
+              <div style={{fontSize:9,opacity:0.35}}>{user ? user.nome.split(" ")[0] : "estrelas"}</div>
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,0.07)",borderRadius:12,padding:"10px 14px"}}>
+            <StarBurst color={level.color} size={15}/>
+            <div style={{flex:1}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
+                <span style={{fontSize:12,fontWeight:700,color:level.color,letterSpacing:"0.06em"}}>{level.name}</span>
+                {nextLevel?<span style={{fontSize:10,opacity:0.4}}>{(nextLevel.min-displayPoints).toLocaleString("pt-BR")} para {nextLevel.name}</span>:<span style={{fontSize:10,color:level.color}}>Nível máximo ✦</span>}
+              </div>
+              <div className="prog" style={{background:"rgba(255,255,255,0.12)"}}><div className="prog-fill" style={{width:`${pct}%`,background:level.color}}/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div style={{maxWidth:480,margin:"0 auto",padding:"24px 20px 20px"}}>
+
+        {/* HOME */}
+        {tab==="home"&&(
+          <div>
+            <div style={{background:level.bg,border:`1.5px solid ${level.color}33`,borderRadius:20,padding:20,marginBottom:16}}>
+              <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
+                <StarBurst color={level.color} size={32}/>
+                <div>
+                  <div style={{fontSize:19,fontFamily:"'Playfair Display',serif",fontWeight:900}}>{level.name}</div>
+                  <div style={{fontSize:12,color:"#777",marginTop:2}}>{level.tagline}</div>
+                </div>
+              </div>
+              <div style={{fontSize:11,color:"#aaa",marginBottom:5}}>
+                {nextLevel?`${progIn.toLocaleString("pt-BR")} de ${range.toLocaleString("pt-BR")} estrelas para ${nextLevel.name}`:"Você chegou ao topo! 🌟"}
+              </div>
+              <div className="prog"><div className="prog-fill" style={{width:`${pct}%`,background:level.color}}/></div>
+            </div>
+
+            {/* Journey */}
+            <div style={{marginBottom:20}}>
+              <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb",marginBottom:12}}>Sua jornada</div>
+              <div style={{display:"flex",alignItems:"center"}}>
+                {LEVELS.map((l,i)=>(
+                  <div key={l.id} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",position:"relative"}}>
+                    {i<LEVELS.length-1&&<div style={{position:"absolute",top:16,left:"50%",width:"100%",height:2,background:l.id<level.id?l.color:"#e8e4df",zIndex:0}}/>}
+                    <div style={{zIndex:1,background:l.id<=level.id?l.color:"#e8e4df",borderRadius:"50%",width:32,height:32,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:l.id===level.id?`0 0 0 4px ${l.color}33`:"none"}}>
+                      <StarBurst color={l.id<=level.id?"#fff":"#bbb"} size={13}/>
+                    </div>
+                    <div style={{fontSize:8,marginTop:4,textAlign:"center",color:l.id<=level.id?l.color:"#ccc",fontWeight:l.id===level.id?700:400}}>{l.name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Events preview */}
+            <div style={{marginBottom:16}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                <div style={{fontSize:9,letterSpacing:"0.16em",textTransform:"uppercase",color:"#bbb"}}>Próximos eventos</div>
+                <button onClick={()=>setTab("calendar")} style={{background:"none",border:"none",color:"#E8699A",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"'DM Sans',sans-serif"}}>Ver todos →</button>
+              </div>
+              {EVENTS.filter(e=>new Date(e.date)>=new Date()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,2).map(ev=>(
+                <div key={ev.id} onClick={()=>setActiveEvent(ev)}
+                  style={{display:"flex",gap:11,padding:"12px 13px",background:"#fff",border:"1.5px solid #f0ede8",borderRadius:12,marginBottom:8,cursor:"pointer"}}
+                  onMouseEnter={e=>e.currentTarget.style.borderColor=ev.color} onMouseLeave={e=>e.currentTarget.style.borderColor="#f0ede8"}>
+                  <div style={{background:ev.color+"18",borderRadius:8,padding:"5px 9px",textAlign:"center",flexShrink:0}}>
+                    <div style={{fontSize:16,fontWeight:900,color:ev.color,fontFamily:"'Playfair Display',serif",lineHeight:1}}>{ev.date.split("-")[2]}</div>
+                    <div style={{fontSize:8,color:ev.color,fontWeight:700,textTransform:"uppercase"}}>{MONTH_NAMES[parseInt(ev.date.split("-")[1])-1].slice(0,3)}</div>
+                  </div>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:700,fontSize:13}}>{ev.title}</div>
+                    <div style={{fontSize:11,color:"#aaa",marginTop:2}}>🕐 {ev.time} · 📍 {ev.location}</div>
+                    <div style={{fontSize:11,color:ev.color,marginTop:2,fontWeight:600}}>+{ev.points} ⭐ · {ev.preco||"Gratuito"}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* CTA login/cadastro */}
+            {!user && (
+              <div onClick={()=>setTab("perfil")}
+                style={{background:"linear-gradient(135deg, #E8699A, #C0392B)",borderRadius:16,padding:22,color:"#fff",cursor:"pointer",marginBottom:16}}
+                onMouseEnter={e=>e.currentTarget.style.transform="scale(1.01)"} onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"}>
+                <div style={{fontFamily:"'Playfair Display',serif",fontSize:18,fontWeight:900,marginBottom:6}}>Acesse seu perfil</div>
+                <div style={{fontSize:13,opacity:0.9,lineHeight:1.6}}>Entre com seu e-mail para ver suas pontuações, eventos e muito mais.</div>
+                <div style={{fontSize:12,fontWeight:700,marginTop:10}}>Entrar →</div>
+              </div>
+            )}
+
+
+
+            <div style={{background:"#1a1a1a",borderRadius:14,padding:20,color:"#fff"}}>
+              <div style={{fontSize:13,lineHeight:1.8,fontStyle:"italic",opacity:0.75,marginBottom:8}}>"Comunidade não é networking. É saber que todo dia um encontro novo te espera, mesmo que seja com as mesmas pessoas."</div>
+              <div style={{fontSize:9,letterSpacing:"0.14em",textTransform:"uppercase",opacity:0.3}}>Papo Delas</div>
+            </div>
+          </div>
+        )}
+
+        {/* CADASTRO */}
+        {tab==="cadastro"&&<CadastroTab onSuccess={msg=>setToast(msg)}/>}
+
+        {/* CALENDAR */}
+        {tab==="calendar"&&<CalendarTab onEventClick={setActiveEvent}/>}
+
+        {/* ACTIONS / PONTUAR */}
+        {tab==="actions"&&<ActionsTab user={user} onToast={setToast} onGoToPerfil={()=>setTab("perfil")}/>}
+
+        {/* PERFIL */}
+        {tab==="perfil" && (
+          user
+            ? <PerfilTab user={user} onLogout={handleLogout} onToast={setToast} />
+            : <LoginScreen onLogin={handleLogin} onGoToCadastro={()=>setTab("cadastro")} />
+        )}
+      </div>
+
+      {/* BOTTOM NAV */}
+      <div style={{position:"fixed",bottom:0,left:0,right:0,background:"#fff",borderTop:"1px solid #f0ede8",zIndex:99}}>
+        <div style={{maxWidth:480,margin:"0 auto",display:"flex"}}>
+          {tabs.map(t=>(
+            <button key={t.id} onClick={()=>setTab(t.id)}
+              style={{flex:1,background:"none",border:"none",cursor:"pointer",padding:"10px 4px 8px",display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+              <span style={{fontSize:16}}>{t.icon}</span>
+              <span style={{fontSize:9,fontFamily:"'DM Sans',sans-serif",fontWeight:tab===t.id?700:400,color:tab===t.id?"#1a1a1a":"#bbb",letterSpacing:"0.05em"}}>{t.label}</span>
+              {tab===t.id&&<div style={{width:18,height:2,borderRadius:1,background:level.color}}/>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeEvent&&<EventModal event={activeEvent} onClose={()=>setActiveEvent(null)} onRegister={handleRegister} userEmail={user?user.email:""}/>}
+      {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);
+  </script>
+</body>
+</html>
